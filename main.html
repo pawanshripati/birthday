@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pookie's Pics</title>
+
+<link rel="stylesheet" href="main.css">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script&display=swap" rel="stylesheet">
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+}
+
+/* Portrait background video */
+#bg-video {
+    position: fixed;
+    height: 100vh;
+    width: auto;
+    max-width: 100vw;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    object-fit: contain;
+    z-index: -2;
+}
+
+/* Overlay */
+#overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: -1;
+}
+
+/* Fireworks canvas */
+#fireworks {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* 🎵 Music Button */
+#music-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 10;
+    padding: 10px 16px;
+    border-radius: 30px;
+    border: none;
+    cursor: pointer;
+    background: rgba(255,215,0,0.9);
+    color: #000;
+    font-size: 14px;
+    box-shadow: 0 0 12px gold;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 🔇 VIDEO ALWAYS MUTED -->
+<video id="bg-video" autoplay loop playsinline muted>
+    <source src="video1.mp4" type="video/mp4">
+</video>
+
+<!-- 🎵 EXTERNAL BACKGROUND MUSIC -->
+<audio id="bg-music" loop>
+    <source src="./audio2.mp3" type="audio/mpeg">
+</audio>
+
+<div id="overlay"></div>
+<canvas id="fireworks"></canvas>
+
+<!-- 🎵 MUSIC BUTTON -->
+<button id="music-btn">🔊 Play Music</button>
+
+<div id="drag-container">
+    <div id="spin-container">
+        <img src="min6.jpg">
+        <img src="max2.jpg">
+        <img src="max3.jpg">
+        <img src="max4.jpg">
+        <img src="max5.jpg">
+        <img src="max6.jpg">
+        <img src="min1.jpg">
+        <img src="min2.jpg">
+        <img src="min3.jpg">
+        <img src="max1.jpg">
+
+        <p style="
+            font-family: 'Dancing Script', cursive;
+            font-size: 40px;
+            color: #fff;
+            text-shadow: 0 0 20px gold;">
+            🎆 Happiest Birthday prettiest girl 🎆
+        </p>
+    </div>
+    <div id="ground"></div>
+</div>
+
+<script src="main2.js"></script>
+
+<!-- 🎵 EXTERNAL MUSIC CONTROL ONLY -->
+<script>
+const music = document.getElementById("bg-music");
+const btn = document.getElementById("music-btn");
+
+btn.addEventListener("click", () => {
+    if (music.paused) {
+        music.play();
+        btn.textContent = "🔇 Pause Music";
+    } else {
+        music.pause();
+        btn.textContent = "🔊 Play Music";
+    }
+});
+</script>
+
+<!-- 🎆 FIREWORKS (UNCHANGED) -->
+<script>
+const canvas = document.getElementById("fireworks");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+}
+resize();
+addEventListener("resize", resize);
+
+class Rocket {
+    constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height;
+        this.targetY = Math.random() * canvas.height * 0.35 + 60;
+        this.speed = Math.random() * 5 + 12;
+        this.exploded = false;
+    }
+    update() {
+        this.y -= this.speed;
+        if (this.y <= this.targetY) {
+            this.exploded = true;
+            explode(this.x, this.y);
+        }
+    }
+    draw() {
+        ctx.strokeStyle = "#fff";
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y);
+        ctx.lineTo(this.x, this.y + 20);
+        ctx.stroke();
+    }
+}
+
+class Spark {
+    constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.vx = Math.cos(Math.random() * Math.PI * 2) * (Math.random() * 6 + 4);
+        this.vy = Math.sin(Math.random() * Math.PI * 2) * (Math.random() * 6 + 4);
+        this.life = 1;
+        this.color = color;
+    }
+    update() {
+        this.vy += 0.08;
+        this.x += this.vx;
+        this.y += this.vy;
+        this.life -= 0.02;
+    }
+    draw() {
+        ctx.strokeStyle = `rgba(${this.color},${this.life})`;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = `rgb(${this.color})`;
+        ctx.shadowBlur = 15;
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y);
+        ctx.lineTo(this.x - this.vx * 0.8, this.y - this.vy * 0.8);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+    }
+}
+
+let rockets = [];
+let sparks = [];
+
+const colors = [
+    "255,215,0",
+    "255,80,80",
+    "80,180,255",
+    "255,100,220",
+    "120,255,160"
+];
+
+function explode(x, y) {
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    for (let i = 0; i < 70; i++) {
+        sparks.push(new Spark(x, y, color));
+    }
+}
+
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (Math.random() < 0.05) rockets.push(new Rocket());
+
+    rockets.forEach((r, i) => {
+        r.update();
+        r.draw();
+        if (r.exploded) rockets.splice(i, 1);
+    });
+
+    sparks.forEach((s, i) => {
+        s.update();
+        s.draw();
+        if (s.life <= 0) sparks.splice(i, 1);
+    });
+
+    requestAnimationFrame(animate);
+}
+animate();
+</script>
+
+</body>
+</html>
